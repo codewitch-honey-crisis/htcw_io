@@ -1,6 +1,6 @@
 {
     "name": "htcw_io",
-    "version": "1.4.5",
+    "version": "0.2.13",
     "description": "Provides io classes",
     "keywords": ["stream","io"],
     "authors": {
@@ -19,6 +19,6 @@
         "url": "https://github.com/codewitch-honey-crisis/htcw_io.git"
     },
     "dependencies": {
-        "codewitch-honey-crisis/htcw_bits": "~1.0.19"
+        "codewitch-honey-crisis/htcw_bits": "~1.4.6"
     }
 }
