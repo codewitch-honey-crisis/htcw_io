@@ -1,4 +1,4 @@
-version: "0.2.13"
+version: "1.4.7"
 description: "Provides STL free stream io"
 dependencies:
   idf:
