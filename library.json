@@ -1,6 +1,6 @@
 {
     "name": "htcw_io",
-    "version": "1.4.7",
+    "version": "1.4.8",
     "description": "Provides io classes",
     "keywords": ["stream","io"],
     "authors": {

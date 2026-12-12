@@ -82,14 +82,17 @@ namespace io {
                 } else
                     p=(size_t)position;
                 break;
-            case seek_origin::current:
-                if(offs+position<0)
+            case seek_origin::current: {
+                // signed: size_t + long long is unsigned where size_t is 64-bit, so the < 0 test never fired there
+                const long long np = (long long)offs + position;
+                if(np<0)
                     p = offs;
-                else if(offs+position>m_size) {
+                else if(((unsigned long long)np)>m_size) {
                     p=m_size;
                 } else
-                    p=(size_t)(offs+position);
+                    p=(size_t)np;
                 break;
+            }
             case seek_origin::end:
                 return seek(m_size+position,seek_origin::start);
             default:
@@ -132,7 +135,7 @@ namespace io {
         return *(m_current++);
 #endif
     }
-    int const_buffer_stream::putch(int value) {
+    int const_buffer_stream::putch(int /*value*/) {
         return -1;
     }
     stream_caps const_buffer_stream::caps() const {
@@ -162,7 +165,7 @@ namespace io {
         return size;
     }
     
-    size_t const_buffer_stream::write(const uint8_t* source,size_t size) {
+    size_t const_buffer_stream::write(const uint8_t* /*source*/,size_t /*size*/) {
         return 0;
     }
     
@@ -180,14 +183,17 @@ namespace io {
                 } else
                     p=(size_t)position;
                 break;
-            case seek_origin::current:
-                if(offs+position<0)
+            case seek_origin::current: {
+                // signed: size_t + long long is unsigned where size_t is 64-bit, so the < 0 test never fired there
+                const long long np = (long long)offs + position;
+                if(np<0)
                     p = offs;
-                else if(offs+position>m_size) {
+                else if(((unsigned long long)np)>m_size) {
                     p=m_size;
                 } else
-                    p=(size_t)(offs+position);
+                    p=(size_t)np;
                 break;
+            }
             case seek_origin::end:
                 return seek(m_size+position,seek_origin::start);
             default:
