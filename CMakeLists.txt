@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 if(NOT DEFINED IDF_TARGET)
-    project(htcw_io VERSION 1.4.9)
+    project(htcw_io VERSION 2.0.0)
     set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_STANDARD_REQUIRED True)
     set(CMAKE_STATIC_LIBRARY_PREFIX "")
@@ -17,7 +17,7 @@ if(NOT DEFINED IDF_TARGET)
 
     FetchContent_MakeAvailable(htcw_bits)
 
-    add_library(htcw_io src/source/io_stream.cpp)
+    add_library(htcw_io src/source/io_stream.cpp src/source/io_text_encoding.cpp)
     target_link_libraries(htcw_io htcw_bits)
     target_include_directories(htcw_io PUBLIC
         "${PROJECT_SOURCE_DIR}"
@@ -26,7 +26,7 @@ if(NOT DEFINED IDF_TARGET)
     )
 else()
     idf_component_register(
-        SRCS "./src/source/io_stream.cpp"
+        SRCS "./src/source/io_stream.cpp" "./src/source/io_text_encoding.cpp"
         INCLUDE_DIRS "." "./src"
         REQUIRES htcw_bits
     )
