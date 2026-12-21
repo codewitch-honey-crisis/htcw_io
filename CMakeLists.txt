@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 if(NOT DEFINED IDF_TARGET)
-    project(htcw_io VERSION 2.0.0)
+    project(htcw_io VERSION 2.0.1)
     set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_STANDARD_REQUIRED True)
     set(CMAKE_STATIC_LIBRARY_PREFIX "")

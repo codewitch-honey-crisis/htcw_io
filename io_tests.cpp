@@ -352,3 +352,32 @@ TEST_CASE("lex_source line and column") {
         REQUIRE(ls.column() == 3);
     }
 }
+
+TEST_CASE("const_buffer_stream and progmem_stream") {
+    static const uint8_t data[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    const_buffer_stream cb(data, sizeof(data));
+    progmem_stream pm(IO_PROGMEM_ADDRESS(data), sizeof(data));
+    stream* const streams[] = {&cb, &pm};
+    for (stream* s : streams) {
+        uint8_t buf[16];
+        REQUIRE((s->caps().read && s->caps().seek && !s->caps().write));
+        REQUIRE(s->getch() == 1);
+        REQUIRE(s->read(buf, 3) == 3);
+        REQUIRE((buf[0] == 2 && buf[2] == 4));
+        REQUIRE(s->seek(0, seek_origin::current) == 4);
+        REQUIRE(s->seek(-2, seek_origin::end) == 8);
+        REQUIRE(s->read(buf, (size_t)-1) == 2);  // past the end, however much is asked for
+        REQUIRE(buf[1] == 10);
+        REQUIRE(s->getch() == -1);
+        REQUIRE(s->read(buf, 1) == 0);
+        REQUIRE(s->seek(-3, seek_origin::current) == 7);
+        REQUIRE(s->seek(-20, seek_origin::current) == 7);
+        REQUIRE(s->seek(-20) == 0);
+        REQUIRE(s->seek(100) == 10);
+    }
+    progmem_stream moved((progmem_stream&&)pm);
+    REQUIRE(moved.seek(0) == 0);
+    REQUIRE(moved.getch() == 1);
+    REQUIRE(pm.getch() == -1);
+    REQUIRE(!progmem_stream().caps().read);
+}

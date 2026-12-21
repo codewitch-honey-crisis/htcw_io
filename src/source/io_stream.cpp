@@ -129,11 +129,7 @@ namespace io {
     int const_buffer_stream::getch() {
         if(nullptr==m_current || (size_t)(m_current-m_begin)>=m_size)
             return -1;
-#if defined(ARDUINO) && !defined(ESP32)
-        return pgm_read_byte(m_current++);
-#else
         return *(m_current++);
-#endif
     }
     int const_buffer_stream::putch(int /*value*/) {
         return -1;
@@ -151,17 +147,10 @@ namespace io {
         size_t offs=m_current-m_begin;
         if(offs>=m_size)
             return 0;
-        if(size+offs>m_size) 
+        if(size>m_size-offs) // (size+offs could wrap a 16-bit size_t)
             size = (m_size-offs);
-#if defined(ARDUINO) && !defined(ESP32)
-        offs=size;
-        while(offs--) {
-            *destination++=pgm_read_byte(m_current++);
-        }
-#else
         memcpy(destination,m_current,size);
         m_current+=size;
-#endif
         return size;
     }
     
@@ -203,6 +192,83 @@ namespace io {
         return m_current-m_begin;   
     }
     
+    progmem_stream::progmem_stream() : m_begin(0),m_size(0),m_position(0) {}
+    progmem_stream::progmem_stream(progmem_address_t address,uint32_t size) : m_begin(address),m_size(address==0?0:size),m_position(0) {}
+    progmem_stream::progmem_stream(const void* data,uint32_t size) : progmem_stream((progmem_address_t)(uintptr_t)data,size) {}
+    progmem_stream::progmem_stream(progmem_stream&& rhs) : m_begin(rhs.m_begin),m_size(rhs.m_size),m_position(rhs.m_position) {
+        rhs.set((progmem_address_t)0,0);
+    }
+    progmem_stream& progmem_stream::operator=(progmem_stream&& rhs) {
+        if(this!=&rhs) {
+            m_begin=rhs.m_begin;
+            m_size=rhs.m_size;
+            m_position=rhs.m_position;
+            rhs.set((progmem_address_t)0,0);
+        }
+        return *this;
+    }
+    progmem_address_t progmem_stream::handle() const {
+        return m_begin;
+    }
+    void progmem_stream::set(progmem_address_t address,uint32_t size) {
+        m_begin = address;
+        m_size = address==0?0:size;
+        m_position = 0;
+    }
+    void progmem_stream::set(const void* data,uint32_t size) {
+        set((progmem_address_t)(uintptr_t)data,size);
+    }
+    int progmem_stream::getch() {
+        uint8_t result;
+        return 1==read(&result,1)?result:-1;
+    }
+    int progmem_stream::putch(int /*value*/) {
+        return -1;
+    }
+    stream_caps progmem_stream::caps() const {
+        stream_caps s;
+        s.read = s.seek = (0!=m_begin);
+        s.write = 0;
+        return s;
+    }
+    size_t progmem_stream::read(uint8_t* destination,size_t size) {
+        if(0==m_begin || nullptr==destination || m_position>=m_size)
+            return 0;
+        if(size>m_size-m_position)
+            size = (size_t)(m_size-m_position);
+        const progmem_address_t address = m_begin+m_position;
+#if defined(IO_PROGMEM_FAR)
+        memcpy_PF(destination,address,size);
+#elif defined(IO_HAS_PROGMEM)
+        memcpy_P(destination,(const void*)address,size);
+#else
+        memcpy(destination,(const void*)address,size);
+#endif
+        m_position+=size;
+        return size;
+    }
+    size_t progmem_stream::write(const uint8_t* /*source*/,size_t /*size*/) {
+        return 0;
+    }
+    unsigned long long progmem_stream::seek(long long position,seek_origin origin) {
+        switch(origin) {
+            case seek_origin::current:
+                position+=m_position;
+                // as const_buffer_stream does: seeking back past the start doesn't move
+                if(position<0) position=m_position;
+                break;
+            case seek_origin::end:
+                position+=m_size;
+                break;
+            default:
+                break;
+        }
+        if(position<0) position=0;
+        if(position>(long long)m_size) position=m_size;
+        m_position=(uint32_t)position;
+        return m_position;
+    }
+
 #ifdef ARDUINO
     arduino_stream::arduino_stream(Stream* stream) : m_stream(stream) {
     }

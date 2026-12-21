@@ -63,16 +63,17 @@ text_result text_encoding::utf8_encoder::to_utf32(const void* in, int32_t* out_c
             return text_result::invalid_format;
         }
     }
+    // (int32_t before shifting: int is 16 bits on AVR)
     int32_t cp;
     switch (n) {
         case 2:
             cp = ((lead & 0x1F) << 6) | (p[1] & 0x3F);
             break;
         case 3:
-            cp = ((lead & 0x0F) << 12) | ((p[1] & 0x3F) << 6) | (p[2] & 0x3F);
+            cp = ((int32_t)(lead & 0x0F) << 12) | ((p[1] & 0x3F) << 6) | (p[2] & 0x3F);
             break;
         default:  // 4
-            cp = ((lead & 0x07) << 18) | ((p[1] & 0x3F) << 12) | ((p[2] & 0x3F) << 6) | (p[3] & 0x3F);
+            cp = ((int32_t)(lead & 0x07) << 18) | ((int32_t)(p[1] & 0x3F) << 12) | ((p[2] & 0x3F) << 6) | (p[3] & 0x3F);
             break;
     }
     *out_codepoint = cp;
