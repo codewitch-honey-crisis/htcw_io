@@ -104,6 +104,32 @@ TEST_CASE("latin1 and ascii") {
     REQUIRE(text_encoding::latin1.encoded_length(0xE9) == 1);
 }
 
+TEST_CASE("code pages") {
+    const text_encoder* const pages[] = {&text_encoding::cp437, &text_encoding::cp1252};
+    // every byte comes back from its codepoint
+    for (const text_encoder* e : pages) {
+        for (int i = 0; i < 256; ++i) {
+            const uint8_t b = (uint8_t)i;
+            uint8_t back = 0;
+            int32_t cp;
+            size_t len = 0;
+            REQUIRE(e->to_utf32(&b, &cp, &len) == text_result::success);
+            REQUIRE(len == 1);
+            REQUIRE(e->from_utf32(cp, &back, &len) == text_result::success);
+            REQUIRE(back == b);
+        }
+        REQUIRE(e->encoded_length(0xE9) == 1);
+        REQUIRE(e->encoded_length(0x4E00) == 0);
+    }
+    REQUIRE(decode_all(text_encoding::cp437, "\x82\xDB", 2) == std::vector<int32_t>{0xE9, 0x2588});
+    REQUIRE(decode_all(text_encoding::cp1252, "\x80\xE9", 2) == std::vector<int32_t>{0x20AC, 0xE9});
+    // the symbols below 32 go one way
+    uint8_t out = 0;
+    size_t len = 1;
+    REQUIRE(text_encoding::cp437.from_utf32(0x263A, &out, &len) == text_result::success);
+    REQUIRE(out == 1);
+}
+
 TEST_CASE("utf16") {
     // "A€😀" little endian
     const uint8_t le[] = {0x41, 0, 0xAC, 0x20, 0x3D, 0xD8, 0x00, 0xDE};

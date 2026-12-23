@@ -127,11 +127,25 @@ namespace io {
             virtual size_t max_length() const override { return 4; }
             virtual const char* name() const override { return m_big_endian ? "utf-16be" : "utf-16le"; }
         };
+        // the PC's single byte code pages
+        class code_page_encoder final : public text_encoder {
+            bool m_oem;
+        public:
+            constexpr explicit code_page_encoder(bool oem) : m_oem(oem) {}
+            virtual text_result to_utf32(const void* in, int32_t* out_codepoint, size_t* in_out_length) const override;
+            virtual text_result from_utf32(int32_t codepoint, void* out, size_t* in_out_length) const override;
+            virtual size_t sequence_length(const void*) const override { return 1; }
+            virtual size_t min_length() const override { return 1; }
+            virtual size_t max_length() const override { return 1; }
+            virtual const char* name() const override { return m_oem ? "cp437" : "windows-1252"; }
+        };
         static const utf8_encoder s_utf8;
         static const latin1_encoder s_latin1;
         static const ascii_encoder s_ascii;
         static const utf16_encoder s_utf16le;
         static const utf16_encoder s_utf16be;
+        static const code_page_encoder s_cp437;
+        static const code_page_encoder s_cp1252;
     public:
         /// @brief UTF-8
         static const text_encoder& utf8;
@@ -143,6 +157,10 @@ namespace io {
         static const text_encoder& utf16le;
         /// @brief UTF-16, big endian
         static const text_encoder& utf16be;
+        /// @brief The IBM PC's code page 437 (Windows' OEM character set). Its symbols below 32 are encoded from Unicode (U+263A is 1), while the bytes below 32 decode as control characters, so text can still hold newlines.
+        static const text_encoder& cp437;
+        /// @brief Windows-1252 (Windows' ANSI character set). Its five unassigned bytes map to the C1 control of the same value, as WHATWG says.
+        static const text_encoder& cp1252;
         /// @brief Transcodes text from one encoding to another. Invalid input becomes U+FFFD, and codepoints the destination can't represent become U+FFFD or '?' if that can't be represented either.
         /// @param from The source encoding
         /// @param in The source text
